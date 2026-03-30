@@ -1,0 +1,60 @@
+# ==========================================
+# FLYAI8 Chatbot Project .gitignore
+# ==========================================
+
+# ⚠️ CRITICAL: API Keys & Secrets (절대 공유 금지)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+
+# Python 환경 및 가상환경
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.installed.cfg
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IDE 및 에디터 설정
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS 생성 파일
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+
+# 로컬 데이터베이스 및 로그 (RAG용 로컬 VectorDB 등)
+*.log
+*.sqlite
+.chroma/
+vector_store/
+data/raw/
+data/processed/
