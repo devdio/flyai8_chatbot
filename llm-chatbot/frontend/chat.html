@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>연애 시뮬레이션 챗봇</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ffb6c1, #ffc0cb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+.header h1 {
+    font-size: 1.3rem;
+    font-weight: 700;
+
+    /* 🔹 타이틀 그림자 효과 */
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 85vh;
+            background: #fff;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px 18px 12px;
+            text-align: center;
+            background: linear-gradient(135deg, #ff8fab, #ffb3c6);
+            color: #fff;
+        }
+
+        .header h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            margin-top: 6px;
+            font-size: 0.85rem;
+        }
+
+        .top-row {
+            padding: 6px 10px 0;
+            background: #fff0f5;
+        }
+
+        .secondary-button {
+            border: none;
+            background: transparent;
+            font-size: 0.75rem;
+            color: #f26a8a;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .chat-info {
+            font-size: 0.75rem;
+            color: #b46a82;
+            padding: 4px 10px;
+            background: #fff0f5;
+        }
+
+        .chat-preview {
+            flex: 1;
+            padding: 10px;
+            background: #fff0f5;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        .bubble {
+            max-width: 75%;
+            padding: 10px 13px;
+            border-radius: 18px;
+            font-size: 0.87rem;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .bubble.ai {
+            background: #ffe0eb;
+            align-self: flex-start;
+            border-bottom-left-radius: 6px;
+        }
+
+        .bubble.user {
+            background: #ff8fab;
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+        }
+
+        /* 🔹 로딩 애니메이션 */
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.4s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%   { content: ''; }
+            25%  { content: '.'; }
+            50%  { content: '..'; }
+            75%  { content: '...'; }
+            100% { content: ''; }
+        }
+
+        .input-area {
+            padding: 10px;
+            border-top: 1px solid #f1c6d3;
+            background: #fff;
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 20px;
+            border: 1px solid #f3b3c5;
+            font-size: 0.87rem;
+            outline: none;
+        }
+
+        .input-area button {
+            padding: 0 16px;
+            border-radius: 20px;
+            border: none;
+            background: #ff6f91;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .input-area button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1>연애 시뮬레이션 챗봇</h1>
+        <p>지금부터는 상대방 입장에서 직접 대화해요</p>
+    </div>
+
+    <div class="top-row">
+        <button id="back-setup" class="secondary-button">설정 다시하기</button>
+    </div>
+
+    <div id="chat-info" class="chat-info"></div>
+    <div id="chat-preview" class="chat-preview"></div>
+
+    <div class="input-area">
+        <input id="chat-input" type="text" placeholder="메시지를 입력하세요..." />
+        <button id="send-button">전송</button>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://dorandoran.duckdns.org:8000";
+
+    const chatPreview = document.getElementById("chat-preview");
+    const chatInput = document.getElementById("chat-input");
+    const sendButton = document.getElementById("send-button");
+    const chatInfo = document.getElementById("chat-info");
+
+    let chatConfig = JSON.parse(localStorage.getItem("chatConfig"));
+    let history = [];
+
+    function escapeHtml(text) {
+        return text.replace(/&/g, "&amp;")
+                   .replace(/</g, "&lt;")
+                   .replace(/>/g, "&gt;");
+    }
+
+    function formatMessage(text) {
+        return escapeHtml(text).replace(/\n/g, "<br>");
+    }
+
+    function appendBubble(role, text) {
+        const div = document.createElement("div");
+        div.classList.add("bubble", role === "user" ? "user" : "ai");
+        div.innerHTML = formatMessage(text);
+        chatPreview.appendChild(div);
+        chatPreview.scrollTop = chatPreview.scrollHeight;
+    }
+
+    function appendLoadingBubble() {
+        const div = document.createElement("div");
+        div.classList.add("bubble", "ai", "loading-dots");
+        chatPreview.appendChild(div);
+        chatPreview.scrollTop = chatPreview.scrollHeight;
+        return div;
+    }
+
+    async function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        appendBubble("user", text);
+        history.push({ role: "user", content: text });
+        chatInput.value = "";
+        sendButton.disabled = true;
+
+        const loadingBubble = appendLoadingBubble();
+
+        try {
+            const res = await fetch(`${API_BASE}/chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    config: chatConfig,
+                    history,
+                    user_input: text
+                })
+            });
+
+            const data = await res.json();
+            loadingBubble.classList.remove("loading-dots");
+            loadingBubble.innerHTML = formatMessage(data.reply);
+            history.push({ role: "assistant", content: data.reply });
+
+        } catch {
+            loadingBubble.classList.remove("loading-dots");
+            loadingBubble.textContent = "오류가 발생했어요. 잠시 후 다시 시도해 주세요.";
+        } finally {
+            sendButton.disabled = false;
+        }
+    }
+
+    sendButton.addEventListener("click", sendMessage);
+    chatInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") sendMessage();
+    });
+
+    if (chatConfig) {
+        chatInfo.textContent =
+            `나(${chatConfig.my_gender}) ${chatConfig.my_name} / 상대(${chatConfig.partner_gender}) ${chatConfig.partner_name}`;
+        appendBubble("ai", `안녕, 나 ${chatConfig.partner_name}야.\n오늘은 어떻게 보냈어?`);
+    }
+</script>
+</body>
+</html>
